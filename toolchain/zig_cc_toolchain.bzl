@@ -166,7 +166,10 @@ def _zig_cc_toolchain_config_impl(ctx):
                     actions = all_link_actions,
                     flag_groups = [flag_group(flags = [
                         # For linking, we need to ensure the sysroot is available
-                        "-L" + sysroot_path + "/usr/lib"
+                        "-L" + sysroot_path + "/usr/lib",
+                        # Unconditionally link CoreFoundation for all macOS binaries
+                        # This is needed because many macOS APIs implicitly depend on it
+                        sysroot_path + "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd",
                     ])],
                 ),
             )

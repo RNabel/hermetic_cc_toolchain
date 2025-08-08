@@ -1,7 +1,5 @@
-load(":darwin_cc_binary.bzl", "darwin_cc_binary")
-
-darwin_cc_binary(
+cc_binary(
     name = "hello_macos",
     srcs = ["hello_macos.cc"],
-    linkopts = ["-framework", "CoreFoundation"],
+    # CoreFoundation is now linked automatically by the toolchain
 )
