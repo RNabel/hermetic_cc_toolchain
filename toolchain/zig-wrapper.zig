@@ -238,6 +238,9 @@ fn parseArgs(
     // Some tools might pass LLVM target triple, which are rejected by zig.
     // https://github.com/uber/hermetic_cc_toolchain/issues/222
     if (run_mode == RunMode.cc) {
+        // Always add -target for hermetic builds
+        // TODO: Zig 0.12.0 has issues with framework search paths when -target is specified
+        // See: https://github.com/ziglang/zig/issues/17384
         try args.appendSlice(arena, &[_][]const u8{
             "-target",
             run_mode.cc,

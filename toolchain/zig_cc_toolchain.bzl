@@ -104,38 +104,44 @@ def _zig_cc_toolchain_config_impl(ctx):
 
     # Add sysroot flags for Darwin if provided
     sysroot_flags = []
+    framework_path = None
+    sysroot_path = None
     if ctx.attr.darwin_sysroot_label:
         # Get the files from the label
         sysroot_files = ctx.attr.darwin_sysroot_label.files.to_list()
         if sysroot_files:
             # Use the dirname of the first file as the sysroot path
             sysroot_path = sysroot_files[0].dirname
+            # Try to find the absolute path for frameworks
+            framework_path = sysroot_path + "/System/Library/Frameworks"
             sysroot_flags = [
                 "-isysroot", sysroot_path,
-                "-F" + sysroot_path + "/System/Library/Frameworks",
+                "-F" + framework_path,
                 "-Wno-elaborated-enum-base",
                 # Add library search path for sysroot
                 "-L" + sysroot_path + "/usr/lib"
             ]
     
+    compile_link_flag_sets = [
+        flag_set(
+            actions = compile_and_link_actions,
+            flag_groups = [
+                flag_group(flags = compiler_flags + ctx.attr.copts + sysroot_flags),
+            ],
+        ),
+        # Also add sysroot flags to link actions so -F is available during linking
+        flag_set(
+            actions = all_link_actions,
+            flag_groups = [
+                flag_group(flags = sysroot_flags),
+            ],
+        ),
+    ]
+    
     compile_and_link_flags = feature(
         name = "compile_and_link_flags",
         enabled = True,
-        flag_sets = [
-            flag_set(
-                actions = compile_and_link_actions,
-                flag_groups = [
-                    flag_group(flags = compiler_flags + ctx.attr.copts + sysroot_flags),
-                ],
-            ),
-            # Also add sysroot flags to link actions so -F is available during linking
-            flag_set(
-                actions = all_link_actions,
-                flag_groups = [
-                    flag_group(flags = sysroot_flags),
-                ],
-            ),
-        ],
+        flag_sets = compile_link_flag_sets,
     )
 
     link_flag_sets = []
