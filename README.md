@@ -491,12 +491,66 @@ See [#83][pr-83] for more context.
 ### OSX: sysroot
 
 For non-trivial programs (and for all darwin/arm64 cgo programs) MacOS SDK may
-be necessary. Read [Jakub's comment][sysroot] about it. Support for OSX sysroot
-is currently not implemented, but patches implementing it will be accepted, as
-long as the OSX sysroot must come through an `http_archive`.
+be necessary. `hermetic_cc_toolchain` now supports user-provided sysroots for
+macOS targets.
 
-In essence, OSX target support is not well tested with `hermetic_cc_toolchain`.
-Also see [#10][pr-10].
+#### Using macOS Sysroot with WORKSPACE
+
+```starlark
+# Define your macOS SDK
+http_archive(
+    name = "macos_sdk",
+    url = "https://github.com/alexey-lysiuk/macos-sdk/releases/download/14.5/MacOSX14.5.tar.xz",
+    sha256 = "f6acc6209db9d56b67fcaf91ec1defe48722e9eb13dc21fb91cfeceb1489e57e",
+    build_file_content = """
+filegroup(
+    name = "sysroot",
+    srcs = glob(["**"]),
+    visibility = ["//visibility:public"],
+)
+""",
+    strip_prefix = "MacOSX14.5.sdk",
+)
+
+# Configure toolchains with Darwin sysroot
+zig_toolchains(
+    darwin_sysroot = {
+        "macos-x86_64": "@macos_sdk//:sysroot",
+        "macos-aarch64": "@macos_sdk//:sysroot",
+    },
+)
+```
+
+#### Using macOS Sysroot with MODULE.bazel
+
+```starlark
+# Define your macOS SDK
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+http_archive(
+    name = "macos_sdk",
+    # ... same configuration as above ...
+)
+
+toolchains = use_extension("@hermetic_cc_toolchain//toolchain:ext.bzl", "toolchains")
+
+# Configure Darwin sysroots
+toolchains.darwin_sysroot(
+    platform = "macos-x86_64",
+    label = "@macos_sdk//:sysroot",
+)
+toolchains.darwin_sysroot(
+    platform = "macos-aarch64",
+    label = "@macos_sdk//:sysroot",
+)
+
+use_repo(toolchains, "zig_sdk")
+```
+
+The sysroot should contain macOS SDK files including system headers, frameworks
+(.tbd files), and libraries. The toolchain will automatically configure the
+necessary compiler and linker flags to use the provided sysroot.
+
+Also see [#10][pr-10] for more context.
 
 ### Bazel 6 or earlier
 

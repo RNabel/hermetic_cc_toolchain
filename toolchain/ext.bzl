@@ -17,6 +17,7 @@ _exec_platform = tag_class(
 
 def _toolchains_impl(mctx):
     exec_platforms = {}
+    darwin_sysroot = {}
     root_direct_deps = []
     root_direct_dev_deps = []
     is_non_dev_dependency = mctx.root_module_has_non_dev_dependency
@@ -28,8 +29,14 @@ def _toolchains_impl(mctx):
                 if ep.arch not in _archs:
                     _archs.append(ep.arch)
                 exec_platforms[ep.os] = _archs
+            
+            for ds in mod.tags.darwin_sysroot:
+                darwin_sysroot[ds.platform] = ds.label
 
-            repos = zig_toolchains(exec_platforms = exec_platforms)
+            repos = zig_toolchains(
+                exec_platforms = exec_platforms,
+                darwin_sysroot = darwin_sysroot,
+            )
 
             root_direct_deps = list(repos.public) if is_non_dev_dependency else []
             root_direct_dev_deps = list(repos.public) if not is_non_dev_dependency else []
@@ -44,7 +51,24 @@ def _toolchains_impl(mctx):
         **metadata_kwargs
     )
 
+_darwin_sysroot = tag_class(
+    attrs = {
+        "platform": attr.string(
+            doc = "Platform key (e.g., 'macos-x86_64', 'macos-aarch64')",
+            mandatory = True,
+        ),
+        "label": attr.string(
+            doc = "Label pointing to the sysroot filegroup",
+            mandatory = True,
+        ),
+    },
+    doc = "Darwin sysroot configuration",
+)
+
 toolchains = module_extension(
     implementation = _toolchains_impl,
-    tag_classes = {"exec_platform": _exec_platform},
+    tag_classes = {
+        "exec_platform": _exec_platform,
+        "darwin_sysroot": _darwin_sysroot,
+    },
 )

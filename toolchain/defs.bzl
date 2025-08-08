@@ -64,12 +64,22 @@ def toolchains(
         url_formats = [],
         host_platform_sha256 = HOST_PLATFORM_SHA256,
         host_platform_ext = _HOST_PLATFORM_EXT,
-        exec_platforms = {}):
+        exec_platforms = {},
+        darwin_sysroot = {}):
     """
         Download zig toolchain and declare bazel toolchains.
         The platforms are not registered automatically, that should be done by
         the user with register_toolchains() in the WORKSPACE file. See README
         for possible choices.
+
+        Args:
+            version: The version of the Zig SDK to use.
+            url_formats: Format strings for the URL to download the Zig SDK.
+            host_platform_sha256: A dictionary mapping host platforms to SHA256 checksums.
+            host_platform_ext: A dictionary mapping host platforms to file extensions.
+            exec_platforms: A dictionary mapping execution platform OS to architectures.
+            darwin_sysroot: A dictionary mapping Darwin platform keys (e.g., "macos-x86_64")
+                           to Bazel labels pointing to sysroot filegroups.
     """
 
     if not url_formats:
@@ -84,6 +94,7 @@ def toolchains(
     zig_sdk_repository(
         name = "zig_sdk",
         exec_platforms = exec_platforms,
+        darwin_sysroot = darwin_sysroot,
     )
 
     # create configs for the HOST
@@ -93,6 +104,7 @@ def toolchains(
         url_formats = url_formats,
         host_platform_sha256 = host_platform_sha256,
         host_platform_ext = host_platform_ext,
+        darwin_sysroot = darwin_sysroot,
     )
 
     private_repos = ["zig_config"]
@@ -107,6 +119,7 @@ def toolchains(
                 host_platform_ext = host_platform_ext,
                 exec_os = os,
                 exec_arch = arch,
+                darwin_sysroot = darwin_sysroot,
             )
             private_repos.append("zig_config-{}-{}".format(os, arch))
 
@@ -158,6 +171,12 @@ def _zig_repository_impl(repository_ctx):
         "host_platform": exec_platform,
     }
 
+    # Determine sysroot path if this is a Darwin platform
+    darwin_sysroot_label = ""
+    platform_key = "{}-{}".format(exec_os, exec_arch)
+    if exec_os == "macos" and platform_key in repository_ctx.attr.darwin_sysroot:
+        darwin_sysroot_label = repository_ctx.attr.darwin_sysroot[platform_key]
+
     for dest, src in {
         "BUILD": "//toolchain:BUILD.sdk.bazel",
     }.items():
@@ -170,6 +189,7 @@ def _zig_repository_impl(repository_ctx):
                 "{os}": _quote(exec_os),
                 "{exec_os}": exec_os,
                 "{exec_cpu}": exec_arch,
+                "{darwin_sysroot}": _quote(darwin_sysroot_label) if darwin_sysroot_label else '""',
             },
         )
 
@@ -278,6 +298,7 @@ zig_repository = repository_rule(
         "host_platform_ext": attr.string_dict(),
         "exec_os": attr.string(default = "HOST"),
         "exec_arch": attr.string(default = "HOST"),
+        "darwin_sysroot": attr.string_dict(default = {}),
     },
     environ = ["HERMETIC_CC_TOOLCHAIN_CACHE_PREFIX"],
     implementation = _zig_repository_impl,
@@ -314,13 +335,15 @@ def declare_files(os):
             srcs = _flatten(all_includes),
         )
 
+        compiler_srcs = [
+            ":zig",
+            ":{}_includes".format(target_config.zigtarget),
+            cxx_tool_label,
+        ]
+
         filegroup(
             name = "{}_compiler_files".format(target_config.zigtarget),
-            srcs = [
-                ":zig",
-                ":{}_includes".format(target_config.zigtarget),
-                cxx_tool_label,
-            ],
+            srcs = compiler_srcs,
         )
 
         filegroup(

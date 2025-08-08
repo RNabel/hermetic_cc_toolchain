@@ -1,0 +1,11 @@
+cc_binary(
+    name = "hello_macos",
+    srcs = ["hello_macos.cc"],
+    # Note: Due to Zig's framework handling limitations, we need to link
+    # directly to the .tbd file instead of using -framework
+    linkopts = [
+        "external/+_repo_rules+macos_sdk/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd"
+    ],
+    # Once Zig's framework support improves, this should work:
+    # linkopts = ["-framework", "CoreFoundation"],
+)

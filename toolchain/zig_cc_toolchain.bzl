@@ -102,6 +102,22 @@ def _zig_cc_toolchain_config_impl(ctx):
         "-D__TIME__=\"redacted\"",
     ]
 
+    # Add sysroot flags for Darwin if provided
+    sysroot_flags = []
+    if ctx.attr.darwin_sysroot_label:
+        # Get the files from the label
+        sysroot_files = ctx.attr.darwin_sysroot_label.files.to_list()
+        if sysroot_files:
+            # Use the dirname of the first file as the sysroot path
+            sysroot_path = sysroot_files[0].dirname
+            sysroot_flags = [
+                "-isysroot", sysroot_path,
+                "-F" + sysroot_path + "/System/Library/Frameworks",
+                "-Wno-elaborated-enum-base",
+                # Add library search path for sysroot
+                "-L" + sysroot_path + "/usr/lib"
+            ]
+    
     compile_and_link_flags = feature(
         name = "compile_and_link_flags",
         enabled = True,
@@ -109,7 +125,14 @@ def _zig_cc_toolchain_config_impl(ctx):
             flag_set(
                 actions = compile_and_link_actions,
                 flag_groups = [
-                    flag_group(flags = compiler_flags + ctx.attr.copts),
+                    flag_group(flags = compiler_flags + ctx.attr.copts + sysroot_flags),
+                ],
+            ),
+            # Also add sysroot flags to link actions so -F is available during linking
+            flag_set(
+                actions = all_link_actions,
+                flag_groups = [
+                    flag_group(flags = sysroot_flags),
                 ],
             ),
         ],
@@ -124,6 +147,23 @@ def _zig_cc_toolchain_config_impl(ctx):
                 flag_groups = [flag_group(flags = ctx.attr.linkopts)],
             ),
         )
+    
+    # Add sysroot to linker flags for Darwin
+    if ctx.attr.darwin_sysroot_label:
+        sysroot_files = ctx.attr.darwin_sysroot_label.files.to_list()
+        if sysroot_files:
+            sysroot_path = sysroot_files[0].dirname
+            # Note: We pass -F as a compiler flag, not a linker flag, because
+            # zig's linker doesn't understand -F directly
+            link_flag_sets.append(
+                flag_set(
+                    actions = all_link_actions,
+                    flag_groups = [flag_group(flags = [
+                        # For linking, we need to ensure the sysroot is available
+                        "-L" + sysroot_path + "/usr/lib"
+                    ])],
+                ),
+            )
 
     if ctx.attr.dynamic_library_linkopts:
         link_flag_sets.append(
@@ -208,6 +248,10 @@ zig_cc_toolchain_config = rule(
         "abi_version": attr.string(),
         "abi_libc_version": attr.string(),
         "artifact_name_patterns": attr.string_list(),
+        "darwin_sysroot_label": attr.label(
+            allow_files = True,
+            doc = "Label pointing to the Darwin sysroot files",
+        ),
     },
     provides = [CcToolchainConfigInfo],
 )

@@ -16,6 +16,7 @@ declare_files(
 declare_cc_toolchains(
     os = {os},
     zig_sdk_path = {zig_sdk_path},
+    darwin_sysroot = {darwin_sysroot} if {darwin_sysroot} else None,
 )
 
 declare_zig_toolchain(name = "zig_toolchain")

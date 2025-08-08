@@ -91,6 +91,10 @@ zig_sdk_repository = repository_rule(
             doc = "Dictionary, where the keys are oses and the values are lists of supported architectures",
             mandatory = True,
         ),
+        "darwin_sysroot": attr.string_dict(
+            doc = "Dictionary mapping Darwin platform keys to sysroot labels",
+            default = {},
+        ),
     },
     implementation = _zig_sdk_repository_impl,
 )
