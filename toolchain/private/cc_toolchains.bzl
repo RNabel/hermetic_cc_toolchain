@@ -1,7 +1,7 @@
 load("@hermetic_cc_toolchain//toolchain:zig_cc_toolchain.bzl", "zig_cc_toolchain_config")
 load(":defs.bzl", "target_structs", "zig_tool_path")
 
-def declare_cc_toolchains(os, zig_sdk_path, darwin_sysroot = None):
+def declare_cc_toolchains(os, zig_sdk_path, darwin_sysroot = None, darwin_default_frameworks = None):
     exe = ".exe" if os == "windows" else ""
     for target_config in target_structs():
         gotarget = target_config.gotarget
@@ -54,9 +54,11 @@ def declare_cc_toolchains(os, zig_sdk_path, darwin_sysroot = None):
             "visibility": ["//visibility:private"],
         }
 
-        # Add darwin_sysroot_label if provided for macOS targets
+        # Add darwin_sysroot_label and frameworks if provided for macOS targets
         if darwin_sysroot and "macos" in zigtarget:
             config_attrs["darwin_sysroot_label"] = darwin_sysroot
+        if darwin_default_frameworks and "macos" in zigtarget:
+            config_attrs["darwin_default_frameworks"] = darwin_default_frameworks
 
         zig_cc_toolchain_config(**config_attrs)
 

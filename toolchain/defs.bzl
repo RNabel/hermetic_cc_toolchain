@@ -65,7 +65,8 @@ def toolchains(
         host_platform_sha256 = HOST_PLATFORM_SHA256,
         host_platform_ext = _HOST_PLATFORM_EXT,
         exec_platforms = {},
-        darwin_sysroot = {}):
+        darwin_sysroot = {},
+        darwin_default_frameworks = ["CoreFoundation"]):
     """
         Download zig toolchain and declare bazel toolchains.
         The platforms are not registered automatically, that should be done by
@@ -80,6 +81,8 @@ def toolchains(
             exec_platforms: A dictionary mapping execution platform OS to architectures.
             darwin_sysroot: A dictionary mapping Darwin platform keys (e.g., "macos-x86_64")
                            to Bazel labels pointing to sysroot filegroups.
+            darwin_default_frameworks: List of framework names to link by default for Darwin targets.
+                                     Defaults to ["CoreFoundation"]. Set to [] to disable.
     """
 
     if not url_formats:
@@ -95,6 +98,7 @@ def toolchains(
         name = "zig_sdk",
         exec_platforms = exec_platforms,
         darwin_sysroot = darwin_sysroot,
+        darwin_default_frameworks = darwin_default_frameworks,
     )
 
     # create configs for the HOST
@@ -105,6 +109,7 @@ def toolchains(
         host_platform_sha256 = host_platform_sha256,
         host_platform_ext = host_platform_ext,
         darwin_sysroot = darwin_sysroot,
+        darwin_default_frameworks = darwin_default_frameworks,
     )
 
     private_repos = ["zig_config"]
@@ -120,6 +125,7 @@ def toolchains(
                 exec_os = os,
                 exec_arch = arch,
                 darwin_sysroot = darwin_sysroot,
+                darwin_default_frameworks = darwin_default_frameworks,
             )
             private_repos.append("zig_config-{}-{}".format(os, arch))
 
@@ -190,6 +196,7 @@ def _zig_repository_impl(repository_ctx):
                 "{exec_os}": exec_os,
                 "{exec_cpu}": exec_arch,
                 "{darwin_sysroot}": _quote(darwin_sysroot_label) if darwin_sysroot_label else '""',
+                "{darwin_default_frameworks}": repr(repository_ctx.attr.darwin_default_frameworks),
             },
         )
 
@@ -299,6 +306,7 @@ zig_repository = repository_rule(
         "exec_os": attr.string(default = "HOST"),
         "exec_arch": attr.string(default = "HOST"),
         "darwin_sysroot": attr.string_dict(default = {}),
+        "darwin_default_frameworks": attr.string_list(default = ["CoreFoundation"]),
     },
     environ = ["HERMETIC_CC_TOOLCHAIN_CACHE_PREFIX"],
     implementation = _zig_repository_impl,

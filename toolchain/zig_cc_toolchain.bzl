@@ -167,9 +167,10 @@ def _zig_cc_toolchain_config_impl(ctx):
                     flag_groups = [flag_group(flags = [
                         # For linking, we need to ensure the sysroot is available
                         "-L" + sysroot_path + "/usr/lib",
-                        # Unconditionally link CoreFoundation for all macOS binaries
-                        # This is needed because many macOS APIs implicitly depend on it
-                        sysroot_path + "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation.tbd",
+                    ] + [
+                        # Link default frameworks for macOS binaries
+                        sysroot_path + "/System/Library/Frameworks/" + fw + ".framework/" + fw + ".tbd"
+                        for fw in ctx.attr.darwin_default_frameworks
                     ])],
                 ),
             )
@@ -260,6 +261,10 @@ zig_cc_toolchain_config = rule(
         "darwin_sysroot_label": attr.label(
             allow_files = True,
             doc = "Label pointing to the Darwin sysroot files",
+        ),
+        "darwin_default_frameworks": attr.string_list(
+            default = [],
+            doc = "List of framework names to link by default for Darwin targets",
         ),
     },
     provides = [CcToolchainConfigInfo],

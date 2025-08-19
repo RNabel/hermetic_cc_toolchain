@@ -3,3 +3,9 @@ cc_binary(
     srcs = ["hello_macos.cc"],
     # CoreFoundation is now linked automatically by the toolchain
 )
+
+cc_binary(
+    name = "hello_macos_foundation", 
+    srcs = ["hello_macos_foundation.mm"],
+    # Foundation will be linked automatically if configured
+)

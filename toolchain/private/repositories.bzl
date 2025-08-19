@@ -95,6 +95,10 @@ zig_sdk_repository = repository_rule(
             doc = "Dictionary mapping Darwin platform keys to sysroot labels",
             default = {},
         ),
+        "darwin_default_frameworks": attr.string_list(
+            doc = "List of framework names to link by default for Darwin targets",
+            default = ["CoreFoundation"],
+        ),
     },
     implementation = _zig_sdk_repository_impl,
 )

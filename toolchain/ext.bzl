@@ -18,6 +18,7 @@ _exec_platform = tag_class(
 def _toolchains_impl(mctx):
     exec_platforms = {}
     darwin_sysroot = {}
+    darwin_default_frameworks = ["CoreFoundation"]  # Default
     root_direct_deps = []
     root_direct_dev_deps = []
     is_non_dev_dependency = mctx.root_module_has_non_dev_dependency
@@ -32,10 +33,17 @@ def _toolchains_impl(mctx):
             
             for ds in mod.tags.darwin_sysroot:
                 darwin_sysroot[ds.platform] = ds.label
+            
+            # Collect darwin default frameworks
+            if mod.tags.darwin_default_frameworks:
+                darwin_default_frameworks = []
+                for df in mod.tags.darwin_default_frameworks:
+                    darwin_default_frameworks.extend(df.frameworks)
 
             repos = zig_toolchains(
                 exec_platforms = exec_platforms,
                 darwin_sysroot = darwin_sysroot,
+                darwin_default_frameworks = darwin_default_frameworks,
             )
 
             root_direct_deps = list(repos.public) if is_non_dev_dependency else []
